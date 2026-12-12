@@ -92,3 +92,12 @@ Alignment (`E.align` in `editor.js`) is set directly on the paragraphs / heading
 - Step 2: Study tab (highlight a sentence → send to Study, personal dictionaries per language, word look-up, grammar / vocabulary / examples).
 - Step 3: World cards (characters, places).
 - Not yet: bundled fonts (only fonts already on the computer are offered), images in documents, headings kept with the next paragraph at page ends.
+
+## Step 5: Maps (`js/maps.js`, World → Maps)
+
+- A **Map** is a world card (`type: "map"`, fields Shows / About); the drawing is `card.map = { w, h, bg, bgOp, showBg, frame, compass, items }`. "Open the map" (card form or its preview) opens the full-window editor `#dlgMap`.
+- Style: old hand-drawn fantasy maps — parchment, brown ink, ripple lines along coasts (the land path stroked 3× wide in ink, then in sea colour, then filled), lake ripples clipped inside lakes, a vignette, double frame, compass rose. Everything is SVG (`PX.maps.svg(card, {edit, sel, draft, preview})`), also used for the card thumbnail; "Save as SVG" exports it.
+- Items: `land`/`lake` (closed point lists), `river`/`road`/`border` (open), all smoothed (Catmull-Rom) when drawn; stamps `mount`/`hill`/`tree` `{x,y,s}` drawn sorted by y so they overlap like a drawing; `label {t, st: region|city|water, s, rot}`; `pin {loc, t, pk: city|town|place, pos}` — `loc` links a Location card (made by name through `PX.world.linkTo`), the label shows the card's current name, `t` is the fallback when the card is deleted. Location cards list maps under "Linked from".
+- Tools: Select (drag to move, drag a point to reshape, double-click a line to add a point, Delete), Land, Lake, River, Road, Border (click points or hold and draw; finish by clicking the first point, double-click, right-click or Enter; Esc cancels), Mountains / Hills / Forest (click or paint), Label, Place, Erase (click or drag), Move view (or middle mouse / Space; wheel zooms). Size slider + label style + place marker apply to new things and to the selected one. Undo/redo (Ctrl+Z / Ctrl+Y, 80 steps, per editor session).
+- "Map ▾": trace over a picture (stored like other pictures; map height follows its aspect), its opacity / show, frame, compass, map size, fit, Save as SVG.
+- Not yet: the map in the Read tab / book, moving stamps together with their land, dragging labels' rotation, coloured regions (hold fills).

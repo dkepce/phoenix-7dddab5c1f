@@ -61,7 +61,7 @@
     Object.keys(D.marks).forEach(k => { const m = D.marks[k]; if (k !== "journal" && !D.docs[k]) delete D.marks[k]; else if (m.doc && !D.docs[m.doc]) m.doc = ""; });
     D.grammar.forEach(r => { r.examples = r.examples || []; r.rule = r.rule || ""; r.title = r.title || ""; });
     D.world.forEach(c => { c.f = c.f || {}; c.extra = c.extra || []; c.notes = c.notes || ""; c.name = c.name || ""; });
-    D.world = D.world.filter(c => c.name.trim() || Object.keys(c.f).length || c.notes.trim() || c.extra.length || c.img);       // forgotten empty stubs
+    D.world = D.world.filter(c => c.name.trim() || Object.keys(c.f).length || c.notes.trim() || c.extra.length || c.img || (c.map && c.map.items.length));       // forgotten empty stubs
     const fullest = Object.values(D.docs).filter(d => d.type !== "chapter").sort((a, b) => (b.words || 0) - (a.words || 0))[0];                          // cards made before documents were their home: put them in the fullest document
     D.world.forEach(c => { if (!c.doc || !D.docs[c.doc]) c.doc = fullest ? fullest.id : ""; });
     Object.values(D.docs).forEach(d => {

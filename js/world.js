@@ -3,7 +3,7 @@
 (function (PX) {
   const U = PX.U, E = PX.ed, $ = id => document.getElementById(id);
   const W = (PX.world = { tmp: { node: null, q: "", stack: [] } });
-  const ORDER = ["character", "location", "race", "item", "magic", "spell"];
+  const ORDER = ["character", "location", "race", "item", "magic", "spell", "map"];
   const TYPES = {
     character: {
       label: "Character", plural: "Characters", summary: ["age", "gender", "race", "birthplace"],
@@ -76,6 +76,12 @@
         { k: "casting", label: "How it is cast (words, gestures, ingredients)", kind: "long" },
         { k: "cost", label: "Cost & risks", kind: "long" },
         { k: "history", label: "Origin & history", kind: "long" }]
+    },
+    map: {                                         // the drawing itself is card.map, edited in js/maps.js
+      label: "Map", plural: "Maps", summary: ["shows"],
+      fields: [
+        { k: "shows", label: "Shows", kind: "link", to: "location" },
+        { k: "desc", label: "About this map", kind: "long" }]
     }
   };
   W.TYPES = TYPES;
@@ -89,7 +95,7 @@
   const homeOf = id => { const d = PX.D.docs[id]; return d && d.type === "chapter" && PX.D.docs[d.parent] ? d.parent : id; };
   const homes = () => PX.docList().filter(d => d.type === "book" || (d.type !== "chapter" && cards().some(c => c.doc === d.id)));
   W.homeOf = homeOf;
-  function newCard(type, name, doc) { const c = { id: U.uid(), type, name: name || "", doc: homeOf(doc || PX.ui.cur), f: {}, extra: [], notes: "", created: Date.now(), modified: Date.now() }; cards().push(c); return c; }
+  function newCard(type, name, doc) { const c = { id: U.uid(), type, name: name || "", doc: homeOf(doc || PX.ui.cur), f: {}, extra: [], notes: "", created: Date.now(), modified: Date.now() }; if (type === "map") c.map = PX.maps.blank(); cards().push(c); return c; }
   W.find = (name, type, doc) => { const hd = doc && homeOf(doc); return cards().find(c => (!type || c.type === type) && (!hd || c.doc === hd) && norm(c.name) === norm(name)); };
   const docTitle = id => (PX.D.docs[id] ? PX.D.docs[id].title || "Untitled" : "(deleted document)");
   function linkTo(type, name, doc) {               // an existing card of that kind in the same document, or a new one there
@@ -97,6 +103,7 @@
     const c = newCard(type, name.trim(), doc); PX.toast("New " + TYPES[type].label.toLowerCase() + " card “" + c.name + "” created. Open it to fill it in.");
     return c.id;
   }
+  W.linkTo = linkTo;
   const values = (c, f) => (f.kind === "links" ? c.f[f.k] || [] : c.f[f.k] ? [c.f[f.k]] : []);
   function show(c, f) {                            // a field as readable text
     const v = c.f[f.k]; if (!v || (Array.isArray(v) && !v.length)) return "";
@@ -138,7 +145,7 @@
       const T = TYPES[c.type], bits = T.summary.map(k => show(c, T.fields.find(f => f.k === k))).filter(Boolean);
       const long = T.fields.filter(f => f.kind === "long").map(f => c.f[f.k]).find(Boolean) || c.notes || "";
       const pic = c.img && PX.img.url(c.img);
-      return '<div class="wcard ' + c.type + (c.img ? " haspic" : "") + '" data-id="' + c.id + '">' + (c.img ? '<div class="wthumb">' + (pic ? '<img src="' + pic + '" alt="">' : "") + "</div>" : "") + '<span class="k wt ' + c.type + '">' + T.label + '</span><div class="wname">' + U.esc(c.name || "Unnamed") + "</div>" +
+      return '<div class="wcard ' + c.type + (c.img || c.type === "map" ? " haspic" : "") + '" data-id="' + c.id + '">' + (c.type === "map" ? '<div class="wthumb map">' + PX.maps.svg(c, { preview: true }) + "</div>" : c.img ? '<div class="wthumb">' + (pic ? '<img src="' + pic + '" alt="">' : "") + "</div>" : "") + '<span class="k wt ' + c.type + '">' + T.label + '</span><div class="wname">' + U.esc(c.name || "Unnamed") + "</div>" +
         (bits.length ? '<div class="wsum">' + U.esc(bits.join(" · ")) + "</div>" : "") + (long ? '<div class="wsnip">' + U.esc(long.length > 120 ? long.slice(0, 119).trimEnd() + "…" : long) + "</div>" : "") + "</div>";
     }).join("") || '<div class="none center">' + (cards().some(c => c.doc === n.d) ? "No card matches." : (n.d ? "This book has no world cards yet.<br><br>Use the buttons above to add a character, a location, a race, an item, a magic system or a spell.<br>Fields like <b>Birthplace</b> or <b>Race</b> create and link the other cards for you.<br><br>You can also select a name in a chapter, right-click and choose <b>New world card…</b>." : "Make a Book first, then its world lives here.")) + "</div>";
   }
@@ -164,13 +171,13 @@
   }
   function incoming(id) {                           // which cards point here, and through which field
     const out = [];
-    cards().forEach(x => { if (x.id === id) return; TYPES[x.type].fields.forEach(f => { if ((f.kind === "link" || f.kind === "links") && values(x, f).includes(id)) out.push({ card: x, label: f.label }); }); });
+    cards().forEach(x => { if (x.id === id) return; if (x.map && x.map.items.some(i => i.k === "pin" && i.loc === id)) out.push({ card: x, label: "Place on the map" }); TYPES[x.type].fields.forEach(f => { if ((f.kind === "link" || f.kind === "links") && values(x, f).includes(id)) out.push({ card: x, label: f.label }); }); });
     return out;
   }
   function draw() {
     const c = byId(cur), T = TYPES[c.type], inc = incoming(cur);
     let h = '<div class="wc-top">' + (W.tmp.stack.length > 1 ? '<button type="button" data-a="back">‹ Back</button>' : "") + '<span class="k wt ' + c.type + '">' + T.label + '</span><span class="grow"></span><select id="wcDoc" title="The book this card belongs to">' + homes().concat(homes().some(d => d.id === c.doc) || !PX.D.docs[c.doc] ? [] : [PX.D.docs[c.doc]]).map(d => '<option value="' + d.id + '"' + (d.id === c.doc ? " selected" : "") + ">" + PHOENIX + " " + U.esc(d.title || "Untitled") + "</option>").join("") + '</select><button type="button" data-a="close">Close</button></div>' +
-      '<div class="wc-head"><input class="wc-name" id="wcName" value="' + U.esc(c.name) + '" placeholder="Name" autocomplete="off" spellcheck="false">' + picBox(c) + '</div><div class="wc-grid">';
+      '<div class="wc-head"><input class="wc-name" id="wcName" value="' + U.esc(c.name) + '" placeholder="Name" autocomplete="off" spellcheck="false">' + (c.type === "map" ? "" : picBox(c)) + '</div><div class="wc-grid">';
     T.fields.forEach(f => {
       const v = c.f[f.k];
       if (f.kind === "long") h += '<label class="wf long"><span>' + f.label + '</span><textarea data-k="' + f.k + '" rows="3">' + U.esc(v || "") + "</textarea></label>";
@@ -182,6 +189,7 @@
       }
     });
     h += "</div>";
+    if (c.type === "map") h += '<div class="wmap-prev" data-a="openmap" title="Open the map to draw on it">' + PX.maps.svg(c, { preview: true }) + '<button type="button" class="primary" data-a="openmap">Open the map</button></div>';
     h += '<div class="wf long"><span>Your own fields</span>' + c.extra.map((x, i) => '<div class="wx"><input class="xl" data-i="' + i + '" value="' + U.esc(x.label) + '" placeholder="Field name"><input class="xv" data-i="' + i + '" value="' + U.esc(x.value) + '" placeholder="Value"><button type="button" data-a="delx" data-i="' + i + '" title="Remove this field">×</button></div>').join("") +
       '<button type="button" data-a="addx" class="addx">+ Add a field</button></div>';
     h += '<label class="wf long"><span>Notes</span><textarea id="wcNotes" rows="4" placeholder="Anything else about this ' + T.label.toLowerCase() + '…">' + U.esc(c.notes) + "</textarea></label>";
@@ -237,7 +245,8 @@
   body.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("lkin")) { e.preventDefault(); commitLink(e.target); } });
   body.addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return; const c = byId(cur), a = b.dataset.a;
-    if (a === "unpic") { delete c.img; touch(c); draw(); }
+    if (a === "openmap") PX.maps.open(c);
+    else if (a === "unpic") { delete c.img; touch(c); draw(); }
     else if (a === "pic") picIn.click();
     else if (a === "go") W.open(b.dataset.id);
     else if (a === "back") { W.tmp.stack.pop(); W.open(W.tmp.stack[W.tmp.stack.length - 1], true); }
@@ -252,12 +261,13 @@
   });
   function removeCard(id) {
     PX.D.world = cards().filter(x => x.id !== id);
+    cards().forEach(x => x.map && x.map.items.forEach(i => { if (i.loc === id) i.loc = ""; }));        // a pin keeps its name (i.t) when its Location card goes
     cards().forEach(x => TYPES[x.type].fields.forEach(f => { if (f.kind === "link" && x.f[f.k] === id) delete x.f[f.k]; else if (f.kind === "links" && x.f[f.k]) x.f[f.k] = x.f[f.k].filter(y => y !== id); }));
     PX.save();
   }
   function finishCard() {                           // runs when the card closes (button, Esc): an empty stub is not kept
     const c = byId(cur);
-    if (c && !c.name.trim() && !c.img && !Object.values(c.f).some(v => (Array.isArray(v) ? v.length : String(v).trim())) && !c.notes.trim() && !c.extra.some(x => x.label.trim() || x.value.trim())) removeCard(c.id);
+    if (c && !c.name.trim() && !c.img && !(c.map && c.map.items.length) && !Object.values(c.f).some(v => (Array.isArray(v) ? v.length : String(v).trim())) && !c.notes.trim() && !c.extra.some(x => x.label.trim() || x.value.trim())) removeCard(c.id);
     W.tmp.stack = []; PX.save(); if (!$("world").hidden) W.render();
   }
   function closeCard() { if (dlg.open) dlg.close(); finishCard(); }
@@ -281,6 +291,7 @@
   /* the whole data replaced (backup restored, another device): redraw */
   const warm1 = PX.img.onWarm;                     // pictures became available (folder connected): show them on the cards too
   PX.img.onWarm = function () { if (warm1) warm1(); if (!$("world").hidden) renderPane(); if (dlg.open && byId(cur)) draw(); };
+  PX.maps.onClose = c => { if (!$("world").hidden) renderPane(); if (dlg.open && cur === c.id) draw(); };
   const render1 = PX.render;
   PX.render = function () { render1(); if (!$("world").hidden) W.render(); };
 })(window.PX);
