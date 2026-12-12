@@ -137,7 +137,8 @@
     $("wCards").innerHTML = list.map(c => {
       const T = TYPES[c.type], bits = T.summary.map(k => show(c, T.fields.find(f => f.k === k))).filter(Boolean);
       const long = T.fields.filter(f => f.kind === "long").map(f => c.f[f.k]).find(Boolean) || c.notes || "";
-      return '<div class="wcard ' + c.type + '" data-id="' + c.id + '"><span class="k wt ' + c.type + '">' + T.label + '</span><div class="wname">' + U.esc(c.name || "Unnamed") + "</div>" +
+      const pic = c.img && PX.img.url(c.img);
+      return '<div class="wcard ' + c.type + (c.img ? " haspic" : "") + '" data-id="' + c.id + '">' + (c.img ? '<div class="wthumb">' + (pic ? '<img src="' + pic + '" alt="">' : "") + "</div>" : "") + '<span class="k wt ' + c.type + '">' + T.label + '</span><div class="wname">' + U.esc(c.name || "Unnamed") + "</div>" +
         (bits.length ? '<div class="wsum">' + U.esc(bits.join(" · ")) + "</div>" : "") + (long ? '<div class="wsnip">' + U.esc(long.length > 120 ? long.slice(0, 119).trimEnd() + "…" : long) + "</div>" : "") + "</div>";
     }).join("") || '<div class="none center">' + (cards().some(c => c.doc === n.d) ? "No card matches." : (n.d ? "This book has no world cards yet.<br><br>Use the buttons above to add a character, a location, a race, an item, a magic system or a spell.<br>Fields like <b>Birthplace</b> or <b>Race</b> create and link the other cards for you.<br><br>You can also select a name in a chapter, right-click and choose <b>New world card…</b>." : "Make a Book first, then its world lives here.")) + "</div>";
   }
@@ -169,7 +170,7 @@
   function draw() {
     const c = byId(cur), T = TYPES[c.type], inc = incoming(cur);
     let h = '<div class="wc-top">' + (W.tmp.stack.length > 1 ? '<button type="button" data-a="back">‹ Back</button>' : "") + '<span class="k wt ' + c.type + '">' + T.label + '</span><span class="grow"></span><select id="wcDoc" title="The book this card belongs to">' + homes().concat(homes().some(d => d.id === c.doc) || !PX.D.docs[c.doc] ? [] : [PX.D.docs[c.doc]]).map(d => '<option value="' + d.id + '"' + (d.id === c.doc ? " selected" : "") + ">" + PHOENIX + " " + U.esc(d.title || "Untitled") + "</option>").join("") + '</select><button type="button" data-a="close">Close</button></div>' +
-      '<input class="wc-name" id="wcName" value="' + U.esc(c.name) + '" placeholder="Name" autocomplete="off" spellcheck="false"><div class="wc-grid">';
+      '<div class="wc-head"><input class="wc-name" id="wcName" value="' + U.esc(c.name) + '" placeholder="Name" autocomplete="off" spellcheck="false">' + picBox(c) + '</div><div class="wc-grid">';
     T.fields.forEach(f => {
       const v = c.f[f.k];
       if (f.kind === "long") h += '<label class="wf long"><span>' + f.label + '</span><textarea data-k="' + f.k + '" rows="3">' + U.esc(v || "") + "</textarea></label>";
@@ -189,6 +190,20 @@
     ORDER.forEach(t => { h += '<datalist id="wl_' + t + '">' + cards().filter(x => x.type === t && x.id !== cur && x.name && x.doc === c.doc).map(x => '<option value="' + U.esc(x.name) + '">').join("") + "</datalist>"; });
     T.fields.filter(f => f.options).forEach(f => { h += '<datalist id="wo_' + f.k + '">' + f.options.map(o => '<option value="' + o + '">').join("") + "</datalist>"; });
     $("wcBody").innerHTML = h;
+  }
+  /* the card's picture: one per card, stored like the pictures in the text (PX.img, PhoenixFiles folder); c.img = picture id */
+  function picBox(c) {
+    const u = c.img && PX.img.url(c.img);
+    return '<div class="wc-pic' + (c.img ? " has" : "") + '" data-a="pic" title="' + (c.img ? "Click to change the picture, or drop a new one here" : "Add a picture: click, or drop a picture file here") + '">' +
+      (c.img ? (u ? '<img src="' + u + '" alt="">' : '<span class="wp-wait">Picture not loaded yet</span>') + '<button type="button" class="wp-x" data-a="unpic" title="Remove the picture">×</button>' : "<span>+ Picture</span>") + "</div>";
+  }
+  const picIn = document.createElement("input"); picIn.type = "file"; picIn.accept = "image/*"; picIn.hidden = true; document.body.appendChild(picIn);
+  picIn.addEventListener("change", () => { const f = picIn.files[0]; picIn.value = ""; if (f) setPic(f); });
+  async function setPic(file) {
+    const c = byId(cur); if (!c) return;
+    const p = await PX.images.prepare(file); if (!p) { PX.toast("“" + (file.name || "That file") + "” could not be read as a picture."); return; }
+    const rec = await PX.img.add(p.blob, p.name, p.w, p.h); if (!rec) return;
+    c.img = rec.id; touch(c); draw();
   }
   function commitLink(input) {
     const name = input.value.trim(); if (!name) return;
@@ -213,10 +228,18 @@
     if (e.target.classList.contains("lkin")) commitLink(e.target);
     else if (e.target.id === "wcDoc") { const c = byId(cur); c.doc = e.target.value; W.tmp.node = { d: c.doc, t: "all" }; touch(c); draw(); }
   });
+  body.addEventListener("dragover", e => { const p = e.target.closest(".wc-pic"); if (p) { e.preventDefault(); p.classList.add("drop"); } });
+  body.addEventListener("dragleave", e => { const p = e.target.closest(".wc-pic"); if (p) p.classList.remove("drop"); });
+  body.addEventListener("drop", e => {
+    const p = e.target.closest(".wc-pic"); if (!p) return; e.preventDefault(); p.classList.remove("drop");
+    const f = Array.from(e.dataTransfer.files).find(x => /^image\//.test(x.type)); if (f) setPic(f); else PX.toast("Drop a picture file here.");
+  });
   body.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("lkin")) { e.preventDefault(); commitLink(e.target); } });
   body.addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return; const c = byId(cur), a = b.dataset.a;
-    if (a === "go") W.open(b.dataset.id);
+    if (a === "unpic") { delete c.img; touch(c); draw(); }
+    else if (a === "pic") picIn.click();
+    else if (a === "go") W.open(b.dataset.id);
     else if (a === "back") { W.tmp.stack.pop(); W.open(W.tmp.stack[W.tmp.stack.length - 1], true); }
     else if (a === "close") closeCard();
     else if (a === "unlink") { const f = TYPES[c.type].fields.find(x => x.k === b.dataset.k); if (f.kind === "links") c.f[f.k] = (c.f[f.k] || []).filter(x => x !== b.dataset.id); else delete c.f[f.k]; touch(c); draw(); }
@@ -234,7 +257,7 @@
   }
   function finishCard() {                           // runs when the card closes (button, Esc): an empty stub is not kept
     const c = byId(cur);
-    if (c && !c.name.trim() && !Object.values(c.f).some(v => (Array.isArray(v) ? v.length : String(v).trim())) && !c.notes.trim() && !c.extra.some(x => x.label.trim() || x.value.trim())) removeCard(c.id);
+    if (c && !c.name.trim() && !c.img && !Object.values(c.f).some(v => (Array.isArray(v) ? v.length : String(v).trim())) && !c.notes.trim() && !c.extra.some(x => x.label.trim() || x.value.trim())) removeCard(c.id);
     W.tmp.stack = []; PX.save(); if (!$("world").hidden) W.render();
   }
   function closeCard() { if (dlg.open) dlg.close(); finishCard(); }
@@ -256,6 +279,8 @@
   });
 
   /* the whole data replaced (backup restored, another device): redraw */
+  const warm1 = PX.img.onWarm;                     // pictures became available (folder connected): show them on the cards too
+  PX.img.onWarm = function () { if (warm1) warm1(); if (!$("world").hidden) renderPane(); if (dlg.open && byId(cur)) draw(); };
   const render1 = PX.render;
   PX.render = function () { render1(); if (!$("world").hidden) W.render(); };
 })(window.PX);

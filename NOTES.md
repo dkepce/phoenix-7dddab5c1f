@@ -1,7 +1,7 @@
 # Phoenix notes
 
 ## State
-- v0.1.0 (baseline 2026-12-12). Steps done: Write, comments/Study, vocab, grammar, world cards, doc types + Read tab, pictures in text.
+- v0.2.0: pictures on world cards. v0.1.0 = baseline 2026-12-12. Steps done: Write, comments/Study, vocab, grammar, world cards, doc types + Read tab, pictures in text.
 - Used for "The Book of Rhossa" (Skyrim roleplay book, 29 world cards), added by script into the user's .phx.
 
 ## Decisions

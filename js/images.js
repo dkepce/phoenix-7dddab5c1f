@@ -18,6 +18,7 @@
     if (bmp.close) bmp.close();
     return { blob, name, w, h };
   }
+  I.prepare = prepare;                               // world cards use it for their picture
 
   I.addFiles = async function (files) {
     const d = PX.cur();
