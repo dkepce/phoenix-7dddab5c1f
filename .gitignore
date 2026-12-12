@@ -1,2 +1,9 @@
 *.phx
 .claude/
+node_modules/
+dist/
+out/
+build/
+.env*
+*.log
+.DS_Store
