@@ -187,7 +187,7 @@
     $("menu").innerHTML =
       (F.ok ? '<button data-a="folder">' + (F.dir ? "Change save folder…" : "Choose save folder…") + "</button>" : "") +
       '<button data-a="backup">Download a backup (.phx)</button><button data-a="restore">Restore from a backup…</button><hr>' +
-      (d ? '<button data-a="txt">Export this ' + PX.TYPES[d.type].name.toLowerCase() + ' as text (.txt)</button>' +
+      (d ? '<button data-a="txt">Export this ' + PX.TYPES[d.type].name.toLowerCase() + ' as text (.txt)</button><button data-a="epub">Export as e-book (.epub)</button>' +
         (d.type === "book" ? "" : '<button data-a="print">Print / save as PDF</button><button data-a="dup">Duplicate this document</button>') + "<hr>" +
         '<button data-a="del" class="danger">Delete this ' + PX.TYPES[d.type].name.toLowerCase() + "…</button>" : "");
   }
@@ -202,6 +202,14 @@
         if (!d) return; E.layoutNow();
         const body = d.type === "book" ? PX.chapters(d.id).map((c, i) => "Chapter " + (i + 1) + (c.title ? ": " + c.title : "") + "\n\n" + E.plainText(c.html)).join("\n\n\n") : E.plainText(d.html);
         downloadText(U.safeName(d.title) + ".txt", (d.title ? d.title + "\n\n" : "") + body);
+      },
+      epub: async () => {
+        if (!d) return; E.layoutNow(); PX.toast("Making the e-book…");
+        try {
+          const r = await PX.epub(d), a = document.createElement("a");
+          a.href = URL.createObjectURL(r.blob); a.download = U.safeName(d.title) + ".epub"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          PX.toast(r.missing ? "E-book saved, but " + r.missing + " picture(s) could not be read — is the save folder linked?" : "E-book saved.");
+        } catch (e) { console.error(e); PX.toast("Could not make the e-book: " + e.message); }
       },
       dup: () => {
         if (!d) return; E.layoutNow();

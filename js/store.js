@@ -238,6 +238,7 @@
     hydrate(root) {                                  // give every <img data-img> its picture (the saved HTML never holds the address)
       root.querySelectorAll("img[data-img]").forEach(i => { const u = urlCache[i.dataset.img]; if (u && i.getAttribute("src") !== u) i.setAttribute("src", u); });
     },
+    blob: imageBlob,                                 // the picture file itself (EPUB export)
     stripUrls: html => html.replace(/ src="blob:[^"]*"/g, "")
   };
   PX.chooseFolder = async function () {

@@ -1,6 +1,7 @@
 # Phoenix notes
 
 ## State
+- v0.4.0: ⋯ menu → "Export as e-book (.epub)" (js/epub.js: own store-only zip, canvas cover from book colour/title/author, chapter pages, pictures via PX.img.blob, nav TOC). Not yet tested in a real reader.
 - v0.3.1: book typesetting — indent 1.2em (was 1.27cm), no indent after heading/break/picture/centred line, hyphenation on justified text. v0.3.0: vector maps (World → Maps). v0.2.0 pictures on cards, v0.1.0 baseline 2026-12-12. Steps done: Write, comments/Study, vocab, grammar, world cards, doc types + Read tab, pictures in text.
 - Used for "The Book of Rhossa" (Skyrim roleplay book, 29 world cards), added by script into the user's .phx.
 

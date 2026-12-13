@@ -1,6 +1,6 @@
-const CACHE = "phoenix-v6";
+const CACHE = "phoenix-v7";
 const SHELL = ["./", "./index.html", "./style.css", "./manifest.webmanifest",
-  "./js/util.js", "./js/store.js", "./js/turkish.js", "./data/tr-words.txt", "./js/editor.js", "./js/app.js", "./js/kinds.js", "./js/images.js", "./js/reading.js", "./js/study.js", "./js/vocab.js", "./js/maps.js", "./js/world.js", "./js/grammar.js", "./js/init.js",
+  "./js/util.js", "./js/store.js", "./js/turkish.js", "./data/tr-words.txt", "./js/editor.js", "./js/app.js", "./js/kinds.js", "./js/images.js", "./js/reading.js", "./js/epub.js", "./js/study.js", "./js/vocab.js", "./js/maps.js", "./js/world.js", "./js/grammar.js", "./js/init.js",
   "./icons/logo-bar.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
