@@ -89,7 +89,10 @@ select option { background: var(--bg2); }
   overflow-wrap: break-word; caret-color: var(--accent); }
 .doc-body ::selection, .doc-body::selection { background: rgba(240, 122, 30, .38); }
 .doc-body p { margin: 0; padding-bottom: var(--ps); }
-.doc-body.indent p { text-indent: 1.27cm; }
+.doc-body.indent p { text-indent: 1.2em; }
+.doc-body.indent p:first-child, .doc-body.indent :is(h1, h2, h3, blockquote, figure, ul, ol) + p,
+.doc-body.indent p[style*="center"] + p { text-indent: 0; }   /* book convention: no indent after a heading, break, picture or centred line */
+.doc-body [style*="justify"] { hyphens: auto; -webkit-hyphens: auto; }   /* justified text needs hyphenation or it leaves rivers of space */
 .doc-body h1, .doc-body h2, .doc-body h3 { margin: 0; line-height: 1.25; font-weight: 700; text-indent: 0; }
 .doc-body h1 { font-size: 2em; padding: .5em 0 .35em; }
 .doc-body h2 { font-size: 1.5em; padding: .5em 0 .3em; }
@@ -507,7 +510,10 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
   #print { display: block; }
   #print .doc-body { --ink: #1c1c1c; color: #1c1c1c; }
   #print figure.fig { break-inside: avoid; }
-  .doc-body.indent p { text-indent: 1.27cm; }
+  .doc-body.indent p { text-indent: 1.2em; }
+.doc-body.indent p:first-child, .doc-body.indent :is(h1, h2, h3, blockquote, figure, ul, ol) + p,
+.doc-body.indent p[style*="center"] + p { text-indent: 0; }   /* book convention: no indent after a heading, break, picture or centred line */
+.doc-body [style*="justify"] { hyphens: auto; -webkit-hyphens: auto; }   /* justified text needs hyphenation or it leaves rivers of space */
 }
 
 /* ---------- maps (js/maps.js) ---------- */
